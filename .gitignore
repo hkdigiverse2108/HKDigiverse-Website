@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+venv/
+backend/venv/
+
+# Build outputs
+dist/
+frontend/dist/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment secrets
+.env
+frontend/.env
+backend/.env
+
+# Uploaded user media & logs
+backend/uploads/
+*.log
+.DS_Store
+Thumbs.db

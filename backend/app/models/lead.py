@@ -1,0 +1,1 @@
+LEADS_COLLECTION = "leads"
