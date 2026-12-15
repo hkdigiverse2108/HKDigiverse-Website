@@ -13,6 +13,35 @@ function cleanPhone(v) {
   return d;
 }
 
+function getGoogleMapEmbedSrc(mapLink, address) {
+  const link = String(mapLink || '').trim();
+  if (link.includes('/maps/embed') || link.includes('output=embed')) {
+    return link;
+  }
+  if (link) {
+    try {
+      const parsed = new URL(link);
+      const qParam = parsed.searchParams.get('q') || parsed.searchParams.get('query');
+      if (qParam) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(qParam)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+      const coords = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (coords) {
+        return `https://maps.google.com/maps?q=${coords[1]},${coords[2]}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+      const place = link.match(/\/maps\/place\/([^/]+)/);
+      if (place) {
+        return `https://maps.google.com/maps?q=${encodeURIComponent(decodeURIComponent(place[1].replace(/\+/g, ' ')))}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+    } catch {
+      // Fall back to address below
+    }
+  }
+  const query = String(address || '').trim();
+  if (!query) return '';
+  return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+}
+
 const SERVICE_OPTIONS = [
   'Website / App',
   'Meta & Google Ads',
@@ -140,10 +169,47 @@ export default function ContactPage() {
                 <div><b>EMAIL</b><a href={`mailto:${contact.email}`}>{contact.email}</a></div>
                 <div><b>WORKING HOURS</b>{contact.workingHours}</div>
               </div>
-              <a className="mp" href={contact.mapLink} target="_blank" rel="noopener noreferrer">
-                <span>📍</span>
-                <small>{contact.mapLabel}</small>
-              </a>
+              {(() => {
+                const embedSrc = getGoogleMapEmbedSrc(contact.mapLink, contact.address);
+                const openHref = contact.mapLink || (contact.address ? `https://maps.google.com/?q=${encodeURIComponent(contact.address)}` : '#');
+                return (
+                  <div style={{ marginTop: 14 }}>
+                    {embedSrc && (
+                      <div
+                        style={{
+                          borderRadius: 16,
+                          overflow: 'hidden',
+                          border: '1px solid rgba(20, 41, 74, 0.12)',
+                          background: 'rgba(255,255,255,0.65)',
+                          height: 210,
+                          marginBottom: 8,
+                        }}
+                      >
+                        <iframe
+                          title="Office Location Map"
+                          src={embedSrc}
+                          width="100%"
+                          height="100%"
+                          style={{ border: 0, display: 'block' }}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          allowFullScreen
+                        />
+                      </div>
+                    )}
+                    <a
+                      className="mp"
+                      href={openHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ marginTop: 0, height: 'auto', padding: '10px 14px', flexDirection: 'row', justifyContent: 'space-between' }}
+                    >
+                      <span style={{ fontSize: 16 }}>📍</span>
+                      <small style={{ fontWeight: 600 }}>{contact.mapLabel || 'Open in Google Maps →'}</small>
+                    </a>
+                  </div>
+                );
+              })()}
             </aside>
 
             <div className="cfc glass">

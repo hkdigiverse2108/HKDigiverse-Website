@@ -69,6 +69,11 @@ function formatSourceLabel(source) {
   return source || 'Website';
 }
 
+function isLikelyUrl(val) {
+  const s = String(val || '').trim();
+  return Boolean(s && !/\s/.test(s) && /\.[a-z]{2,}/i.test(s));
+}
+
 function formatDateTime(iso) {
   if (!iso) return '—';
   try {
@@ -264,15 +269,19 @@ export default function LeadsPage() {
             <div style={{ fontSize: 12, color: 'var(--adm-text-mut)' }}>{l.email}</div>
           )}
           {l.url && (
-            <a
-              href={l.url.startsWith('http') ? l.url : `https://${l.url}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              style={{ fontSize: 11.5, color: 'var(--adm-lime-d)', display: 'inline-flex', alignItems: 'center', gap: 3 }}
-            >
-              {l.url} <ExternalLink size={11} />
-            </a>
+            isLikelyUrl(l.url) ? (
+              <a
+                href={l.url.startsWith('http') ? l.url : `https://${l.url}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                style={{ fontSize: 11.5, color: 'var(--adm-lime-d)', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+              >
+                {l.url} <ExternalLink size={11} />
+              </a>
+            ) : (
+              <div style={{ fontSize: 11.5, color: 'var(--adm-text-mut)', marginTop: 1 }}>{l.url}</div>
+            )
           )}
         </div>
       ),
@@ -390,7 +399,28 @@ export default function LeadsPage() {
       />
 
       <Card>
-        <div className="adm-card-head" style={{ gap: 12 }}>
+        <div style={{ display: 'grid', gap: 12, marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: '1 1 280px', maxWidth: 420 }}>
+              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#7c8aa0', pointerEvents: 'none' }} />
+              <input
+                className="adm-input"
+                style={{ paddingLeft: 36, width: '100%' }}
+                placeholder="Search name, phone, email, remarks…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+
+            <div style={{ minWidth: 220 }}>
+              <Select
+                value={sourceFilter}
+                options={SOURCE_FILTERS}
+                onChange={(e) => setSourceFilter(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {STATUSES.map((s) => {
               const count = s === 'All'
@@ -407,27 +437,6 @@ export default function LeadsPage() {
                 </Button>
               );
             })}
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ minWidth: 180 }}>
-              <Select
-                value={sourceFilter}
-                options={SOURCE_FILTERS}
-                onChange={(e) => setSourceFilter(e.target.value)}
-              />
-            </div>
-
-            <div style={{ position: 'relative', minWidth: 230 }}>
-              <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: '#7c8aa0' }} />
-              <input
-                className="adm-input"
-                style={{ paddingLeft: 34 }}
-                placeholder="Search name, phone, email, remarks…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
           </div>
         </div>
 
