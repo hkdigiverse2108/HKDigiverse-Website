@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ResponsiveContainer, AreaChart, Area, Tooltip } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSite } from '../../context/SiteContext';
 import { api, resolveMediaUrl } from '../../services/apiClient';
 import SocialIcon from '../../components/common/SocialIcon';
@@ -289,81 +289,117 @@ export default function ContactPage() {
         </div>
       </section>
 
-      <section className="pub-section">
-        <div className="wrap">
-          <div className="ey"><span className="hand">trusted by</span></div>
-          <h2>Brands that grow with us</h2>
-          <div className="cgrid">
-            {sortedLogos.map((c) => (
-              <div key={c.id} className="lg" role="img" aria-label={`${c.name} logo`}>
-                <img src={resolveMediaUrl(c.src)} alt={`${c.name} logo`} loading="lazy" />
-              </div>
-            ))}
+      {sortedLogos.length > 0 && (
+        <section className="pub-section">
+          <div className="wrap">
+            <div className="ey"><span className="hand">trusted by</span></div>
+            <h2>Brands that grow with us</h2>
+            <div className="cgrid">
+              {sortedLogos.map((c) => (
+                <div key={c.id} className="lg" role="img" aria-label={`${c.name} logo`}>
+                  <img src={resolveMediaUrl(c.src)} alt={`${c.name} logo`} loading="lazy" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="pub-section">
-        <div className="wrap">
-          <div className="ey"><span className="hand">real results</span></div>
-          <h2>Case studies</h2>
-          {caseStudies.map((c, i) => {
-            const chartSeries = (c.chartData || []).map((val, idx) => ({ month: `M${idx + 1}`, value: val }));
-            return (
-              <article key={c.id} className={`csr glass ${i % 2 ? 'r' : ''}`}>
-                <div>
-                  <h3>{c.title}</h3>
-                  <h4>PROBLEM STATEMENT</h4>
-                  <ul>
-                    {(c.problems || []).map((x, idx) => <li key={idx}>{x}</li>)}
-                  </ul>
-                  <h4>ABOUT THE BRAND</h4>
-                  <p>{c.about}</p>
-                  <h4>GROWTH WITH HARIKRUSHN DIGIVERSE</h4>
-                  <ul>
-                    {(c.growth || []).map((x, idx) => <li key={idx}>{x}</li>)}
-                  </ul>
-                </div>
+      {caseStudies.length > 0 && (
+        <section className="pub-section">
+          <div className="wrap">
+            <div className="ey"><span className="hand">real results</span></div>
+            <h2>Case studies</h2>
+            {caseStudies.map((c, i) => {
+              const chartSeries = (c.chartData || []).map((val, idx) => ({
+                month: c.chartLabels?.[idx] || `M${idx + 1}`,
+                value: Number(val) || 0,
+              }));
+              const cleanProblems = (c.problems || []).filter((x) => String(x || '').trim());
+              const cleanGrowth = (c.growth || []).filter((x) => String(x || '').trim());
+              return (
+                <article key={c.id} className={`csr glass ${i % 2 ? 'r' : ''}`}>
+                  <div>
+                    <h3>{c.title}</h3>
+                    {cleanProblems.length > 0 && (
+                      <>
+                        <h4>PROBLEM STATEMENT</h4>
+                        <ul>
+                          {cleanProblems.map((x, idx) => <li key={idx}>{x}</li>)}
+                        </ul>
+                      </>
+                    )}
+                    {c.about && (
+                      <>
+                        <h4>ABOUT THE BRAND</h4>
+                        <p>{c.about}</p>
+                      </>
+                    )}
+                    {cleanGrowth.length > 0 && (
+                      <>
+                        <h4>GROWTH WITH HARIKRUSHN DIGIVERSE</h4>
+                        <ul>
+                          {cleanGrowth.map((x, idx) => <li key={idx}>{x}</li>)}
+                        </ul>
+                      </>
+                    )}
+                  </div>
 
-                <div className="cv">
-                  <div className="kp">
-                    {(c.metrics || []).map((m, idx) => (
-                      <div key={idx}>
-                        {m.label}
-                        <b>{m.value}</b>
+                  <div className="cv">
+                    {(c.metrics || []).length > 0 && (
+                      <div className="kp">
+                        {(c.metrics || []).map((m, idx) => (
+                          <div key={idx}>
+                            {m.label}
+                            <b>{m.value}</b>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
+                    {chartSeries.length > 0 && (
+                      <div style={{ width: '100%', height: 145 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={chartSeries} margin={{ top: 10, right: 8, left: 8, bottom: 0 }}>
+                            <defs>
+                              <linearGradient id={`csGrad-${i}`} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#a8c94a" stopOpacity={0.5} />
+                                <stop offset="100%" stopColor="#a8c94a" stopOpacity={0} />
+                              </linearGradient>
+                            </defs>
+                            <XAxis
+                              dataKey="month"
+                              tick={{ fontSize: 11, fill: '#6b7a90' }}
+                              axisLine={false}
+                              tickLine={false}
+                            />
+                            <YAxis hide domain={['auto', 'auto']} />
+                            <Tooltip
+                              contentStyle={{ borderRadius: 10, border: 'none', fontSize: 12 }}
+                              formatter={(val) => [`${val}${c.chartUnit ?? '%'}`, c.chartMetricName || 'Growth Index']}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="value"
+                              stroke="#7f9f22"
+                              strokeWidth={3}
+                              dot={{ r: 3, fill: '#7f9f22', strokeWidth: 0 }}
+                              activeDot={{ r: 5 }}
+                              fill={`url(#csGrad-${i})`}
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                    {c.chartCaption !== '' && (
+                      <small>{c.chartCaption || 'Verified client growth trajectory'}</small>
+                    )}
                   </div>
-                  <div style={{ width: '100%', height: 130 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={chartSeries} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id={`csGrad-${i}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#a8c94a" stopOpacity={0.5} />
-                            <stop offset="100%" stopColor="#a8c94a" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <Tooltip
-                          contentStyle={{ borderRadius: 10, border: 'none', fontSize: 12 }}
-                          formatter={(val) => [`${val}%`, 'Growth Index']}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="value"
-                          stroke="#7f9f22"
-                          strokeWidth={3}
-                          fill={`url(#csGrad-${i})`}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <small>Verified client growth trajectory</small>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </>
   );
 }

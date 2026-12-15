@@ -9,4 +9,11 @@ class LeadCreate(BaseModel):
     service: str = ""
     budget: str = ""
     city: str = ""
+    company: str = ""
+    message: str = ""
     source: str = "Website"
+
+
+class RemarkCreate(BaseModel):
+    text: str
+    status: str = ""

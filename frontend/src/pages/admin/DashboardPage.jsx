@@ -52,6 +52,7 @@ export default function DashboardPage() {
     { stage: 'New', count: leads.filter((l) => l.status === 'New Lead').length },
     { stage: 'Hot', count: hotLeads.length },
     { stage: 'Follow-up', count: leads.filter((l) => l.status === 'Follow-up').length },
+    { stage: 'On Hold', count: leads.filter((l) => l.status === 'On Hold').length },
     { stage: 'Quoted', count: leads.filter((l) => l.status === 'Quotation Sent').length },
     { stage: 'Converted', count: convertedLeads.length },
   ];
