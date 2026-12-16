@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit3, Trash2, Briefcase } from 'lucide-react';
+import { Plus, Edit3, Trash2, Briefcase, ArrowUp, ArrowDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSite } from '../../context/SiteContext';
 import { api } from '../../services/apiClient';
@@ -54,7 +54,34 @@ export default function ServicesPage() {
     }
   };
 
+  const moveService = async (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= services.length) return;
+    const next = [...services];
+    const [removed] = next.splice(idx, 1);
+    next.splice(target, 0, removed);
+    const prev = services;
+    setServices(next);
+    try {
+      await api.put('/admin/services', { services: next });
+      updateSection('services', next);
+      await refreshSiteData();
+      toast.success('Service priority updated');
+    } catch (err) {
+      setServices(prev);
+      toast.error(err.message || 'Failed to reorder services');
+    }
+  };
+
   const columns = [
+    {
+      key: 'priority',
+      header: '#',
+      render: (_s, idx) => {
+        const order = services.findIndex((x) => x.id === _s.id) + 1;
+        return <Badge tone="neutral">#{order || idx + 1}</Badge>;
+      },
+    },
     {
       key: 'name',
       header: 'Service',
@@ -73,16 +100,35 @@ export default function ServicesPage() {
     {
       key: 'actions',
       header: 'Actions',
-      render: (s) => (
-        <div style={{ display: 'flex', gap: 6 }}>
-          <IconButton onClick={() => setEditing(JSON.parse(JSON.stringify(s)))} aria-label="Edit service">
-            <Edit3 size={14} />
-          </IconButton>
-          <IconButton variant="danger" onClick={() => setDeleteTarget(s)} aria-label="Delete service">
-            <Trash2 size={14} />
-          </IconButton>
-        </div>
-      ),
+      render: (s) => {
+        const idx = services.findIndex((x) => x.id === s.id);
+        return (
+          <div style={{ display: 'flex', gap: 6 }}>
+            <IconButton
+              disabled={idx <= 0}
+              onClick={() => moveService(idx, -1)}
+              aria-label="Move up"
+              title="Move up"
+            >
+              <ArrowUp size={14} />
+            </IconButton>
+            <IconButton
+              disabled={idx === -1 || idx >= services.length - 1}
+              onClick={() => moveService(idx, 1)}
+              aria-label="Move down"
+              title="Move down"
+            >
+              <ArrowDown size={14} />
+            </IconButton>
+            <IconButton onClick={() => setEditing(JSON.parse(JSON.stringify(s)))} aria-label="Edit service" title="Edit">
+              <Edit3 size={14} />
+            </IconButton>
+            <IconButton variant="danger" onClick={() => setDeleteTarget(s)} aria-label="Delete service" title="Delete">
+              <Trash2 size={14} />
+            </IconButton>
+          </div>
+        );
+      },
     },
   ];
 
@@ -107,7 +153,7 @@ export default function ServicesPage() {
             action={<Button variant="primary" onClick={openNew}><Plus size={15} /> Add Service</Button>}
           />
         ) : (
-          <DataTable columns={columns} data={services} pageSize={10} />
+          <DataTable columns={columns} data={services} pageSize={50} />
         )}
       </Card>
 
