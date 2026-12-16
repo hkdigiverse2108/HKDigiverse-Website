@@ -11,11 +11,15 @@ export default function DataTable({
   emptyTitle = 'No records found',
   emptyDescription = 'Try adjusting your search or filter criteria.',
   onRowClick,
+  onRowReorder,
 }) {
   const [page, setPage] = useState(1);
+  const [dragIdx, setDragIdx] = useState(null);
+  const [overIdx, setOverIdx] = useState(null);
   const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const slice = data.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const startIndex = (safePage - 1) * pageSize;
+  const slice = data.slice(startIndex, safePage * pageSize);
 
   if (loading) {
     return (
@@ -48,19 +52,56 @@ export default function DataTable({
             </tr>
           </thead>
           <tbody>
-            {slice.map((row, rIdx) => (
-              <tr
-                key={row.id || rIdx}
-                onClick={() => onRowClick && onRowClick(row)}
-                style={onRowClick ? { cursor: 'pointer' } : undefined}
-              >
-                {columns.map((col) => (
-                  <td key={col.key} style={col.tdStyle}>
-                    {col.render ? col.render(row) : row[col.key]}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {slice.map((row, rIdx) => {
+              const globalIdx = startIndex + rIdx;
+              const isDragging = dragIdx === globalIdx;
+              const isDragOver = overIdx === globalIdx && dragIdx !== null && dragIdx !== globalIdx;
+              return (
+                <tr
+                  key={row.id || rIdx}
+                  draggable={!!onRowReorder}
+                  onDragStart={(e) => {
+                    if (!onRowReorder) return;
+                    setDragIdx(globalIdx);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(globalIdx));
+                  }}
+                  onDragOver={(e) => {
+                    if (!onRowReorder) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (overIdx !== globalIdx) setOverIdx(globalIdx);
+                  }}
+                  onDrop={(e) => {
+                    if (!onRowReorder) return;
+                    e.preventDefault();
+                    if (dragIdx !== null && dragIdx !== globalIdx) {
+                      onRowReorder(dragIdx, globalIdx);
+                    }
+                    setDragIdx(null);
+                    setOverIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIdx(null);
+                    setOverIdx(null);
+                  }}
+                  onClick={() => onRowClick && onRowClick(row)}
+                  style={{
+                    cursor: onRowReorder ? 'grab' : onRowClick ? 'pointer' : undefined,
+                    opacity: isDragging ? 0.5 : 1,
+                    background: isDragOver ? 'rgba(168, 201, 74, 0.12)' : undefined,
+                    boxShadow: isDragOver ? 'inset 0 2px 0 var(--adm-lime-d)' : undefined,
+                    transition: 'background 0.15s ease, opacity 0.15s ease',
+                  }}
+                >
+                  {columns.map((col) => (
+                    <td key={col.key} style={col.tdStyle}>
+                      {col.render ? col.render(row, globalIdx) : row[col.key]}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit3, Trash2, Briefcase, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit3, Trash2, Briefcase, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSite } from '../../context/SiteContext';
 import { api } from '../../services/apiClient';
@@ -54,12 +54,13 @@ export default function ServicesPage() {
     }
   };
 
-  const moveService = async (idx, dir) => {
-    const target = idx + dir;
-    if (target < 0 || target >= services.length) return;
+  const reorderService = async (fromIdx, toIdx) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= services.length || toIdx >= services.length) {
+      return;
+    }
     const next = [...services];
-    const [removed] = next.splice(idx, 1);
-    next.splice(target, 0, removed);
+    const [removed] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, removed);
     const prev = services;
     setServices(next);
     try {
@@ -73,13 +74,20 @@ export default function ServicesPage() {
     }
   };
 
+  const moveService = (idx, dir) => reorderService(idx, idx + dir);
+
   const columns = [
     {
       key: 'priority',
-      header: '#',
-      render: (_s, idx) => {
-        const order = services.findIndex((x) => x.id === _s.id) + 1;
-        return <Badge tone="neutral">#{order || idx + 1}</Badge>;
+      header: 'Order',
+      render: (s, idx) => {
+        const order = services.findIndex((x) => x.id === s.id) + 1;
+        return (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'grab' }} title="Drag row to reorder">
+            <GripVertical size={15} style={{ color: 'var(--adm-text-mut)' }} />
+            <Badge tone="neutral">#{order || idx + 1}</Badge>
+          </div>
+        );
       },
     },
     {
@@ -153,7 +161,7 @@ export default function ServicesPage() {
             action={<Button variant="primary" onClick={openNew}><Plus size={15} /> Add Service</Button>}
           />
         ) : (
-          <DataTable columns={columns} data={services} pageSize={50} />
+          <DataTable columns={columns} data={services} pageSize={50} onRowReorder={reorderService} />
         )}
       </Card>
 
