@@ -115,7 +115,6 @@ export default function PublicLayout() {
                 <li><Link to="/faq">FAQ</Link></li>
                 <li><Link to="/testimonials">Testimonial</Link></li>
                 <li><Link to="/contact-us">Contact Us</Link></li>
-                <li><Link to="/admin/login" style={{ color: '#a8c94a' }}>Admin Panel</Link></li>
               </ul>
             </div>
           </div>
